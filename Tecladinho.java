@@ -34,7 +34,7 @@ public class Tecladinho {
         JPanel conteudo = new JPanel();
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS)); // Layout vertical para empilhar os painéis
         conteudo.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10)); // Adiciona margem interna ao redor do conteúdo
-
+//O método .add() em Java é usado para inserir elementos em uma coleção, como um ArrayList. Ele permite adicionar um item no final da lista ou em um índice específico, redimensionando o array dinamicamente conforme necessário
         conteudo.add(criarSuperior());
         conteudo.add(Box.createVerticalStrut(10)); // Espaçamento vertical entre os painéis
         conteudo.add(criarTeclado());
