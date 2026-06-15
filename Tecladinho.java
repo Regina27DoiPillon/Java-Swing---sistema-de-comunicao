@@ -117,6 +117,7 @@ public class Tecladinho {
     }
 
     // Adiciona um dígito ao visor (só funciona quando o modo é "Ligar")
+    //O equals()método em Java éUsado para comparar o conteúdo lógico de dois objetos quanto à igualdade.Isso difere do ==operador, que verifica se duas referências de objeto apontam exatamente para o mesmo local na memória.
     private void adicionarDigito(String digito) {
         if (!"Ligar".equals(modo)) return;
         visor.setText(visor.getText() + digito); // Concatena o dígito no final do texto atual
