@@ -2,11 +2,11 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.*;
 import java.util.ArrayList;
 
 public class Historico extends JFrame {
 
-    // classe de registro de contato usado no historico
     static class Contato {
         String nome;
         String tipo;
@@ -19,23 +19,22 @@ public class Historico extends JFrame {
         }
     }
 
-    // listas de historico para cada tipo de contatos
-    ArrayList<Contato> historicoEmail = new ArrayList<>();
-    ArrayList<Contato> historicoWhatsapp = new ArrayList<>();
-    ArrayList<Contato> historicoLigar = new ArrayList<>();
+    // Agrupa tudo o que pertence a uma aba (antes eram 3 variáveis soltas por aba)
+    private static class Aba {
+        final String nome;
+        final ArrayList<Contato> dados = new ArrayList<>();
+        final JPanel lista = new JPanel();
+        final JToggleButton toggleFav = new JToggleButton("off");
+        final JTextField campoPesquisa = new JTextField();
 
-    // nome dos filtros
-    JPanel painelHistoricoEmail;
-    JPanel painelHistoricoWhatsapp;
-    JPanel painelHistoricoLigar;
+        Aba(String nome) {
+            this.nome = nome;
+        }
+    }
 
-    JToggleButton toggleFavoritosEmail;
-    JToggleButton toggleFavoritosWhatsapp;
-    JToggleButton toggleFavoritosLigar;
-
-    JTextField campoPesquisaEmail;
-    JTextField campoPesquisaWhatsapp;
-    JTextField campoPesquisaLigar;
+    private final Aba whatsapp = new Aba("whatsapp");
+    private final Aba email = new Aba("email");
+    private final Aba ligar = new Aba("ligar");
 
     public Historico() {
         setTitle("App Contatos");
@@ -44,265 +43,207 @@ public class Historico extends JFrame {
         setLocationRelativeTo(null);
         getContentPane().setBackground(Color.BLACK);
 
-        // carrega os dados de exemplo para cada historico
         popularDados();
 
-        // cria as abas do historico
         JTabbedPane abas = new JTabbedPane();
-        abas.setBackground(Color.BLACK);
-        abas.setForeground(Color.WHITE);
-
-        // Criar as 3 abas
-        JPanel abaWhatsapp = criarAba("whatsapp", historicoWhatsapp);
-        JPanel abaEmail = criarAba("email", historicoEmail);
-        JPanel abaLigar = criarAba("ligar", historicoLigar);
-
-        abas.addTab("whatsapp", abaWhatsapp);
-        abas.addTab("email", abaEmail);
-        abas.addTab("ligar", abaLigar);
-
+        abas.addTab("whatsapp", criarAba(whatsapp));
+        abas.addTab("email", criarAba(email));
+        abas.addTab("ligar", criarAba(ligar));
         add(abas);
     }
 
-    // Dados de cada
     private void popularDados() {
-        // Historico de Email
-        historicoEmail.add(new Contato("Ana Silva", "enviado", true));
-        historicoEmail.add(new Contato("Carlos Souza", "recebido", false));
-        historicoEmail.add(new Contato("Ana Silva", "enviado", true));   // 2º email para Ana
-        historicoEmail.add(new Contato("Bruno Lima", "recebido", true));
-        historicoEmail.add(new Contato("Carlos Souza", "enviado", false));
-        historicoEmail.add(new Contato("Daniela Rocha", "recebido", false));
-        historicoEmail.add(new Contato("Ana Silva", "recebido", true));
+        email.dados.add(new Contato("Ana Silva", "enviado", true));
+        email.dados.add(new Contato("Carlos Souza", "recebido", false));
+        email.dados.add(new Contato("Ana Silva", "enviado", true));
+        email.dados.add(new Contato("Bruno Lima", "recebido", true));
+        email.dados.add(new Contato("Carlos Souza", "enviado", false));
+        email.dados.add(new Contato("Daniela Rocha", "recebido", false));
+        email.dados.add(new Contato("Ana Silva", "recebido", true));
 
-        // Historico de Whatsapp
-        historicoWhatsapp.add(new Contato("Fernando Alves", "enviado", false));
-        historicoWhatsapp.add(new Contato("Gabriela Costa", "recebido", true));
-        historicoWhatsapp.add(new Contato("Fernando Alves", "recebido", false));
-        historicoWhatsapp.add(new Contato("Helena Martins", "enviado", true));
+        whatsapp.dados.add(new Contato("Fernando Alves", "enviado", false));
+        whatsapp.dados.add(new Contato("Gabriela Costa", "recebido", true));
+        whatsapp.dados.add(new Contato("Fernando Alves", "recebido", false));
+        whatsapp.dados.add(new Contato("Helena Martins", "enviado", true));
 
-        // Historico de Ligar
-        historicoLigar.add(new Contato("Igor Pereira", "enviado", true));
-        historicoLigar.add(new Contato("Julia Santos", "recebido", false));
-        historicoLigar.add(new Contato("Igor Pereira", "recebido", true));
+        ligar.dados.add(new Contato("Igor Pereira", "enviado", true));
+        ligar.dados.add(new Contato("Julia Santos", "recebido", false));
+        ligar.dados.add(new Contato("Igor Pereira", "recebido", true));
     }
 
-    // cria e configura uma aba do historico
-    private JPanel criarAba(String nomeAba, ArrayList<Contato> dados) {
-        JPanel aba = new JPanel();
-        aba.setLayout(new BorderLayout());
-        aba.setBackground(Color.BLACK);
+    private JPanel criarAba(Aba aba) {
+        JPanel painel = new JPanel(new BorderLayout());
+        painel.setBackground(Color.BLACK);
 
-        // painel de controles de filtro e pesquisa
-        JPanel painelTopo = new JPanel();
-        painelTopo.setLayout(new BoxLayout(painelTopo, BoxLayout.Y_AXIS));
-        painelTopo.setBackground(Color.BLACK);
-        painelTopo.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        // ---- Topo: favoritos + pesquisa ----
+        JPanel topo = new JPanel();
+        topo.setLayout(new BoxLayout(topo, BoxLayout.Y_AXIS));
+        topo.setBackground(Color.BLACK);
+        topo.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
-        // Texto favoritos
-        JLabel lblFavoritos = new JLabel("favoritos");
-        lblFavoritos.setForeground(Color.WHITE);
-        lblFavoritos.setAlignmentX(Component.CENTER_ALIGNMENT);
-        painelTopo.add(lblFavoritos);
-        painelTopo.add(Box.createVerticalStrut(5));
+        topo.add(criarRotulo("favoritos"));
+        topo.add(Box.createVerticalStrut(5));
 
-        // mudar off/on
-        JToggleButton toggleFav = new JToggleButton("off");
-        toggleFav.setPreferredSize(new Dimension(150, 35));
-        toggleFav.setMaximumSize(new Dimension(150, 35));
-        toggleFav.setAlignmentX(Component.CENTER_ALIGNMENT);
-        toggleFav.setBackground(new Color(50, 50, 50));
-        toggleFav.setForeground(Color.WHITE);
-        toggleFav.setFocusPainted(false);
-        toggleFav.setBorder(new EmptyBorder(5, 15, 5, 15));
-
-        // Ação do mudar favoritos
-        toggleFav.addActionListener(e -> {
-            if (toggleFav.isSelected()) {
-                toggleFav.setText("on");
-                toggleFav.setBackground(new Color(0, 150, 0));
-            } else {
-                toggleFav.setText("off");
-                toggleFav.setBackground(new Color(50, 50, 50));
-            }
-            atualizarHistorico(nomeAba, dados, toggleFav, getCampoPesquisa(nomeAba));
+        JToggleButton toggle = aba.toggleFav;
+        toggle.setPreferredSize(new Dimension(150, 35));
+        toggle.setMaximumSize(new Dimension(150, 35));
+        toggle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        toggle.setBackground(new Color(50, 50, 50));
+        toggle.setForeground(Color.WHITE);
+        toggle.setFocusPainted(false);
+        toggle.setBorder(new EmptyBorder(5, 15, 5, 15));
+        toggle.addActionListener(e -> {
+            boolean on = toggle.isSelected();
+            toggle.setText(on ? "on" : "off");
+            toggle.setBackground(on ? new Color(0, 150, 0) : new Color(50, 50, 50));
+            atualizar(aba);
         });
+        topo.add(toggle);
+        topo.add(Box.createVerticalStrut(10));
 
-        painelTopo.add(toggleFav);
-        painelTopo.add(Box.createVerticalStrut(10));
+        topo.add(criarRotulo("pesquisar"));
+        topo.add(Box.createVerticalStrut(5));
 
-        // barinha de pesquisar
-        JTextField campoPesquisa = new JTextField("pesquisar");
-        campoPesquisa.setPreferredSize(new Dimension(250, 35));
-        campoPesquisa.setMaximumSize(new Dimension(250, 35));
-        campoPesquisa.setAlignmentX(Component.CENTER_ALIGNMENT);
-        campoPesquisa.setBackground(new Color(50, 50, 50));
-        campoPesquisa.setForeground(Color.WHITE);
-        campoPesquisa.setHorizontalAlignment(JTextField.CENTER);
-        campoPesquisa.setBorder(new EmptyBorder(5, 10, 5, 10));
-
-        // Ação da pesquisa
-        campoPesquisa.addKeyListener(new KeyAdapter() {
+        JTextField pesquisa = aba.campoPesquisa;
+        pesquisa.setPreferredSize(new Dimension(250, 35));
+        pesquisa.setMaximumSize(new Dimension(250, 35));
+        pesquisa.setAlignmentX(Component.CENTER_ALIGNMENT);
+        pesquisa.setBackground(new Color(50, 50, 50));
+        pesquisa.setForeground(Color.WHITE);
+        pesquisa.setCaretColor(Color.WHITE);
+        pesquisa.setHorizontalAlignment(JTextField.CENTER);
+        pesquisa.setBorder(new EmptyBorder(5, 10, 5, 10));
+        pesquisa.addKeyListener(new KeyAdapter() {
             @Override
             public void keyReleased(KeyEvent e) {
-                atualizarHistorico(nomeAba, dados, toggleFav, campoPesquisa);
+                atualizar(aba);
             }
         });
+        topo.add(pesquisa);
 
-        painelTopo.add(campoPesquisa);
+        painel.add(topo, BorderLayout.NORTH);
 
-        // Salva referências
-        if (nomeAba.equals("email")) {
-            toggleFavoritosEmail = toggleFav;
-            campoPesquisaEmail = campoPesquisa;
-        } else if (nomeAba.equals("whatsapp")) {
-            toggleFavoritosWhatsapp = toggleFav;
-            campoPesquisaWhatsapp = campoPesquisa;
-        } else {
-            toggleFavoritosLigar = toggleFav;
-            campoPesquisaLigar = campoPesquisa;
-        }
+        // ---- Centro: lista ----
+        aba.lista.setLayout(new BoxLayout(aba.lista, BoxLayout.Y_AXIS));
+        aba.lista.setBackground(Color.BLACK);
+        aba.lista.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
-        aba.add(painelTopo, BorderLayout.NORTH);
-
-        // Painel do Historico 
-        JPanel painelHistorico = new JPanel();
-        painelHistorico.setLayout(new BoxLayout(painelHistorico, BoxLayout.Y_AXIS));
-        painelHistorico.setBackground(Color.BLACK);
-        painelHistorico.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
-
-        if (nomeAba.equals("email")) {
-            painelHistoricoEmail = painelHistorico;
-        } else if (nomeAba.equals("whatsapp")) {
-            painelHistoricoWhatsapp = painelHistorico;
-        } else {
-            painelHistoricoLigar = painelHistorico;
-        }
-
-        JScrollPane scroll = new JScrollPane(painelHistorico);
-        scroll.setBackground(Color.BLACK);
+        JScrollPane scroll = new JScrollPane(aba.lista);
+        scroll.getViewport().setBackground(Color.BLACK);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
-        aba.add(scroll, BorderLayout.CENTER);
+        painel.add(scroll, BorderLayout.CENTER);
 
-        // Painel inferior 
-        JPanel painelInferior = new JPanel();
-        painelInferior.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        painelInferior.setBackground(Color.BLACK);
-        painelInferior.setBorder(new CompoundBorder(
+        // ---- Rodapé: ações ----
+        JPanel inferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        inferior.setBackground(Color.BLACK);
+        inferior.setBorder(new CompoundBorder(
                 new LineBorder(Color.WHITE, 2, true),
-                new EmptyBorder(5, 10, 5, 10)
-        ));
+                new EmptyBorder(5, 10, 5, 10)));
 
-        String textoNovo = nomeAba.equals("email") ? "novo rascunho" : nomeAba.equals("whatsapp") ? "novo contato" : "nova ligação";
+        String textoNovo = aba == email ? "novo rascunho"
+                : aba == whatsapp ? "novo contato" : "nova ligação";
 
         JButton btnNovo = criarBotaoAcao(textoNovo);
         JButton btnExportar = criarBotaoAcao("exportar");
         JButton btnSair = criarBotaoAcao("sair");
 
-        // Sair 
+        btnNovo.addActionListener(e -> novo(aba));
+        btnExportar.addActionListener(e -> exportar(aba));
         btnSair.addActionListener(e -> System.exit(0));
 
-        if (nomeAba.equals("ligar")) {
-            btnNovo.addActionListener(e -> {
-                SwingUtilities.invokeLater(() -> new DialerExample().createAndShowGui());
-            });
-        }
+        inferior.add(btnNovo);
+        inferior.add(btnExportar);
+        inferior.add(btnSair);
+        painel.add(inferior, BorderLayout.SOUTH);
 
-        if (nomeAba.equals("email")) {
-            btnNovo.addActionListener(e -> {
-        new RascunhoEmail();
-        Historico.this.dispose();
-    });
-}
-
-if (nomeAba.equals("whatsapp")) {
-            btnNovo.addActionListener(e -> {
-        new NovoContato();
-        Historico.this.dispose();
-    });
-}
-
-        painelInferior.add(btnNovo);
-        painelInferior.add(btnExportar);
-        painelInferior.add(btnSair);
-
-        aba.add(painelInferior, BorderLayout.SOUTH);
-
-        // Renderiza o Historico inicial
-        atualizarHistorico(nomeAba, dados, toggleFav, campoPesquisa);
-
-        return aba;
+        atualizar(aba);
+        return painel;
     }
 
-    // atualiza os itens exibidos no painel de historico
-    private void atualizarHistorico(String nomeAba, ArrayList<Contato> dados,
-                                    JToggleButton toggleFav, JTextField campoPesquisa) {
+    private void novo(Aba aba) {
+        if (aba == email) {
+            new RascunhoEmail();
+            dispose();
+        } else if (aba == whatsapp) {
+            new NovoContato();
+            dispose();
+        } else {
+            new Tecladinho().abrir(); // teclado abre em janela própria
+        }
+    }
 
-        JPanel painelHistorico = getPainelHistorico(nomeAba);
-        painelHistorico.removeAll();
+    private void atualizar(Aba aba) {
+        aba.lista.removeAll();
 
-        boolean filtrarFavoritos = toggleFav.isSelected();
-        String termoPesquisa = campoPesquisa.getText().trim().toLowerCase();
+        boolean soFavoritos = aba.toggleFav.isSelected();
+        String termo = aba.campoPesquisa.getText().trim().toLowerCase();
 
-        for (Contato c : dados) {
-            // Filtro de favoritos
-            if (filtrarFavoritos && !c.favorito) {
-                continue;
-            }
+        for (Contato c : aba.dados) {
+            if (soFavoritos && !c.favorito) continue;
+            if (!termo.isEmpty() && !c.nome.toLowerCase().contains(termo)) continue;
 
-            // Filtro de pesquisa
-            if (!termoPesquisa.isEmpty() && !termoPesquisa.equals("pesquisar")) {
-                if (!c.nome.toLowerCase().contains(termoPesquisa)) {
-                    continue;
-                }
-            }
+            JButton btn = new JButton(c.nome);
+            btn.setPreferredSize(new Dimension(320, 45));
+            btn.setMaximumSize(new Dimension(320, 45));
+            btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+            btn.setFocusPainted(false);
+            btn.setBorder(new EmptyBorder(5, 15, 5, 15));
+            btn.setForeground(Color.WHITE);
+            btn.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
-            // Criar botão no Historico
-            JButton btnHistorico = new JButton(c.nome);
-            btnHistorico.setPreferredSize(new Dimension(320, 45));
-            btnHistorico.setMaximumSize(new Dimension(320, 45));
-            btnHistorico.setAlignmentX(Component.CENTER_ALIGNMENT);
-            btnHistorico.setFocusPainted(false);
-            btnHistorico.setBorder(new EmptyBorder(5, 15, 5, 15));
-            btnHistorico.setForeground(Color.WHITE);
-            btnHistorico.setFont(new Font("SansSerif", Font.PLAIN, 14));
-
-            // Cor baseada no tipo 
-            if (nomeAba.equals("email")) {
-                if (c.tipo.equals("enviado")) {
-                    btnHistorico.setBackground(new Color(30, 80, 180)); // AZUL
-                } else {
-                    btnHistorico.setBackground(new Color(180, 160, 30)); // AMARELO
-                }
+            if (aba == email) {
+                btn.setBackground(c.tipo.equals("enviado")
+                        ? new Color(30, 80, 180)    // azul
+                        : new Color(180, 160, 30)); // amarelo
             } else {
-                btnHistorico.setBackground(new Color(50, 50, 50)); // cinza padrão
+                btn.setBackground(new Color(50, 50, 50));
             }
 
-            // informações
-            btnHistorico.setToolTipText(c.nome + " - " + c.tipo +
-                    (c.favorito ? " *" : ""));
+            btn.setToolTipText(c.nome + " - " + c.tipo + (c.favorito ? " *" : ""));
 
-            if (nomeAba.equals("whatsapp")) {
-                btnHistorico.addActionListener(e -> {
-                    SwingUtilities.invokeLater(() -> new MensagemTexto());
-                    Historico.this.dispose();
+            if (aba == whatsapp) {
+                btn.addActionListener(e -> {
+                    new MensagemTexto(c.nome);
+                    dispose();
                 });
-            } else if (nomeAba.equals("email")) {
-                btnHistorico.addActionListener(e -> {
-                    SwingUtilities.invokeLater(() -> new EmailRecebido());
-                    Historico.this.dispose();
+            } else if (aba == email) {
+                btn.addActionListener(e -> {
+                    new EmailRecebido(c.nome);
+                    dispose();
                 });
             }
 
-            painelHistorico.add(btnHistorico);
-            painelHistorico.add(Box.createVerticalStrut(5));
+            aba.lista.add(btn);
+            aba.lista.add(Box.createVerticalStrut(5));
         }
 
-        painelHistorico.revalidate();
-        painelHistorico.repaint();
+        aba.lista.revalidate();
+        aba.lista.repaint();
     }
 
-    // metodos auxiliares para criar componentes
+    private void exportar(Aba aba) {
+        JFileChooser fc = new JFileChooser();
+        fc.setSelectedFile(new File("historico_" + aba.nome + ".txt"));
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        try (PrintWriter pw = new PrintWriter(fc.getSelectedFile(), "UTF-8")) {
+            for (Contato c : aba.dados) {
+                pw.println(c.nome + ";" + c.tipo + ";" + (c.favorito ? "favorito" : ""));
+            }
+            JOptionPane.showMessageDialog(this, "Histórico exportado!");
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Erro ao exportar: " + ex.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private JLabel criarRotulo(String texto) {
+        JLabel l = new JLabel(texto);
+        l.setForeground(Color.WHITE);
+        l.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return l;
+    }
+
     private JButton criarBotaoAcao(String texto) {
         JButton btn = new JButton(texto);
         btn.setBackground(new Color(50, 50, 50));
@@ -313,23 +254,7 @@ if (nomeAba.equals("whatsapp")) {
         return btn;
     }
 
-    private JPanel getPainelHistorico(String nomeAba) {
-        if (nomeAba.equals("email")) return painelHistoricoEmail;
-        if (nomeAba.equals("whatsapp")) return painelHistoricoWhatsapp;
-        return painelHistoricoLigar;
-    }
-
-    private JTextField getCampoPesquisa(String nomeAba) {
-        if (nomeAba.equals("email")) return campoPesquisaEmail;
-        if (nomeAba.equals("whatsapp")) return campoPesquisaWhatsapp;
-        return campoPesquisaLigar;
-    }
-
-    // Abrir o MAIN
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            Historico app = new Historico();
-            app.setVisible(true);
-        });
+        SwingUtilities.invokeLater(() -> new Historico().setVisible(true));
     }
 }

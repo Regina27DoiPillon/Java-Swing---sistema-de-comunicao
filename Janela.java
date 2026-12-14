@@ -1,61 +1,67 @@
 import javax.swing.*;
 import java.awt.*;
 
-public class Janela extends JFrame{
-    public Janela(){
+public class Janela extends JFrame {
+    public Janela() {
         setTitle("Login");
         setSize(300, 500);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
-        JPanel painelLogin = new JPanel();
-        painelLogin.setLayout(null);
+        JPanel painelLogin = new JPanel(null);
 
-        JLabel endereco_login = new JLabel("Digite seu email/telefone:");
-        endereco_login.setBounds(75, 50, 150, 15);
-        JTextField login = new JTextField();
-        login.setBounds(75, 75, 150, 15);
+        JLabel lblLogin = new JLabel("Digite seu email/telefone:");
+        lblLogin.setBounds(50, 50, 200, 20);
+        JTextField campoLogin = new JTextField();
+        campoLogin.setBounds(50, 75, 200, 28);
 
-        JLabel senha_login = new JLabel("Digite sua senha:");
-        senha_login.setBounds(75, 100, 150, 15);
-        JTextField senha = new JTextField();
-        senha.setBounds(75, 125, 150, 15);
+        JLabel lblSenha = new JLabel("Digite sua senha:");
+        lblSenha.setBounds(50, 120, 200, 20);
+        JPasswordField campoSenha = new JPasswordField();
+        campoSenha.setBounds(50, 145, 200, 28);
 
         JButton entrar = new JButton("Entrar");
-        entrar.setBounds(45, 300, 200, 50);
+        entrar.setBounds(50, 220, 200, 40);
 
-        JButton criar_conta = new JButton("Criar conta");
-        criar_conta.setBounds(100, 400, 100, 50);
+        JButton criarConta = new JButton("Criar conta");
+        criarConta.setBounds(50, 280, 200, 40);
 
-        entrar.addActionListener(e->{
-            getContentPane().removeAll();   
-            add(new Historico());         
-            revalidate(); // recalcula o layout
-            repaint(); // redesenha a tela
+        entrar.addActionListener(e -> {
+            String login = campoLogin.getText().trim();
+            String senha = new String(campoSenha.getPassword());
+
+            if (login.isEmpty() || senha.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha login e senha!",
+                        "Campos vazios", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (!Usuarios.validar(login, senha)) {
+                JOptionPane.showMessageDialog(this, "Login ou senha incorretos.",
+                        "Erro", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            new Historico().setVisible(true);
+            dispose();
         });
 
-        criar_conta.addActionListener(e->{
-            getContentPane().removeAll();       // remove tudo
-            add(new Cadastro());          // adiciona o painel de cadastro
-            revalidate();
-            repaint();
+        criarConta.addActionListener(e -> {
+            new Cadastro();
+            dispose();
         });
-        
-        setLayout(null);
-        //add-> coloca os componentes dentro do JPanel
-        painelLogin.add(endereco_login);
-        painelLogin.add(login);
-        painelLogin.add(senha_login);
-        painelLogin.add(senha);
+
+        painelLogin.add(lblLogin);
+        painelLogin.add(campoLogin);
+        painelLogin.add(lblSenha);
+        painelLogin.add(campoSenha);
         painelLogin.add(entrar);
-        painelLogin.add(criar_conta);
-        setLayout(new BorderLayout());
-        add(painelLogin, BorderLayout.CENTER);
+        painelLogin.add(criarConta);
+
+        add(painelLogin);
         setVisible(true);
     }
-    public static void main(String[] args){
-        new Janela();
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(Janela::new);
     }
 }
-
